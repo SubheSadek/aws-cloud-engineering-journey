@@ -119,6 +119,44 @@ These combinations are called **instance types**.
 
 We'll explore them in detail below.
 
+#### a. What does "All generations" mean?
+
+AWS keeps releasing newer versions of server types over time.
+
+For example, imagine AWS releases:
+
+- T2 → Older generation
+- T3 → Newer generation
+- T4g → Another newer generation, using a different processor architecture
+
+By default, AWS may show only instance types it considers current generation in that selection view.
+
+When you turn on "All generations", AWS also shows older-generation instance types.
+
+For example, you might find older instance types that AWS still supports but doesn't generally recommend for new workloads.
+
+> It's like choosing a computer: you can buy a newer model or look at older models too.
+
+#### 2. What does "Additional costs apply for AMIs with pre-installed software" mean?
+
+Remember when you select an operating system (AMI) for your EC2 server?
+
+For example:
+
+- Ubuntu
+- Amazon Linux
+- Windows Server
+- Ubuntu with some software already installed
+- Software-specific AMIs
+
+![ami](/02-compute-storage/ec2/images/ami.jpeg)
+
+An AMI is the image used to create your server.
+
+In your screenshot, AWS is simply warning you: if you select an AMI that includes licensed or commercial software, you may have to pay additional fees beyond the basic EC2 instance cost.
+
+> You don't need to worry about this for a normal Ubuntu Laravel server if you select a standard Ubuntu AMI.
+
 ### Step 3: Configure storage
 
 Suppose you select 30 GB.
@@ -355,3 +393,134 @@ Let's make it simple.
 | Large database / high RAM | R series |
 | AI / GPU processing | G / P series |
 | Heavy disk operations | I / D series |
+
+
+## 7. Networking options in EC2 instances
+
+![networking](/02-compute-storage/ec2/images/networking.png)
+
+### 1. VPC
+
+You see:
+
+```text
+vpc-0ffde001678c20f56
+```
+
+![vpc](/02-compute-storage/ec2/images/vpc.jpeg)
+
+**What is a VPC?**
+
+Imagine AWS gives you a private network where you can place your servers.
+
+Your EC2 server will live inside this network.
+
+Think of it like your DigitalOcean server living inside the provider's infrastructure network.
+
+For now, you don't need to create a new VPC. Use the default one.
+
+### 2. Subnet
+
+You see:
+
+```text
+No preference (Default subnet in any availability zone)
+```
+
+A subnet is a smaller network inside your VPC.
+
+AWS has multiple Availability Zones in a Region. A subnet belongs to one Availability Zone.
+
+When you leave this as No preference, AWS can choose an eligible default subnet for your instance.
+
+### 3. Auto-assign public IP
+
+Imagine your EC2 server is inside AWS. Your home computer needs a way to reach it over the internet.
+
+A public IP address makes your server reachable from the internet, subject to firewall and network configuration.
+
+For example, AWS might assign:
+
+```text
+54.169.20.100
+```
+
+You can use that IP to connect:
+
+```bash
+ssh -i my-key.pem ubuntu@54.169.20.100
+```
+
+### 4. Firewall (Security groups)
+
+This is the most important part of your network settings.
+
+AWS asks: **Who is allowed to connect to your server, and through which ports?**
+
+Imagine your EC2 server is a building.
+
+- Port 22 = SSH entrance.
+- Port 80 = HTTP website entrance.
+- Port 443 = HTTPS website entrance.
+
+A Security Group is like a security guard deciding who can enter through each door.
+
+#### A. Allow SSH traffic
+
+**Port 22 — SSH**
+
+SSH is how you connect to your server's terminal.
+
+For example:
+
+```bash
+ssh -i my-key.pem ubuntu@YOUR_SERVER_IP
+```
+
+AWS asks where SSH connections should be allowed from.
+
+Your screenshot shows:
+
+```text
+Anywhere — 0.0.0.0/0
+```
+
+This means anyone on the internet can attempt to connect to port 22.
+
+What should you select? → **My IP**.
+
+When you select **My IP**, AWS allows SSH connections from your current public IP address.
+
+If you later connect from another location or device with a different public IP, you'll need to update the rule or use another access method.
+
+#### B. Allow HTTPS traffic from the internet
+
+**Port 443 — HTTPS**
+
+HTTPS is used for secure website connections.
+
+For example:
+
+```text
+https://example.com
+```
+
+What should you select? → **Allow from the internet (0.0.0.0/0)**.
+
+If you're hosting a public website, visitors from anywhere should generally be able to access it.
+
+#### C. Allow HTTP traffic from the internet
+
+**Port 80 — HTTP**
+
+HTTP is used for ordinary website connections.
+
+For example:
+
+```text
+http://54.169.20.100
+```
+
+What should you select? → **Allow from the internet (0.0.0.0/0)**.
+
+You commonly use HTTP when setting up Nginx and Let's Encrypt HTTPS. HTTP can also be used to redirect visitors to HTTPS.
